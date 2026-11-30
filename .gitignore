@@ -1,0 +1,11 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+# 모든 모듈의 빌드 산출물(app, core/ui 등)
+build/
+/captures
+.externalNativeBuild
+.cxx
+.kotlin/
