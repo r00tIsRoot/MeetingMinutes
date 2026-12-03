@@ -56,6 +56,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.compose.ui.text.style.TextOverflow
+import com.mikepenz.markdown.compose.components.markdownComponents
+import com.mikepenz.markdown.compose.elements.MarkdownTable
+import com.mikepenz.markdown.compose.elements.MarkdownTableHeader
+import com.mikepenz.markdown.compose.elements.MarkdownTableRow
+import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.m3.markdownTypography
+import com.mikepenz.markdown.model.markdownDimens
 import com.isroot.meetingminutes.engine.ModelChoice
 import com.isroot.meetingminutes.engine.ModelManager
 import com.isroot.meetingminutes.minutes.MinutesPrompts
@@ -295,11 +303,42 @@ private fun TemplateCard(s: UiState, vm: MainViewModel, onImport: () -> Unit) {
     }
 }
 
+/**
+ * 회의록 미리보기. 라이브러리 기본값은 데스크톱 기준이라 휴대폰에 맞게 줄인다.
+ * - 제목: display 크기 → title 크기
+ * - 표: 칸 폭 96dp(3열도 화면 안에 들어오게), 칸 안 줄바꿈 허용(기본은 한 줄 + "…")
+ */
+@Composable
+private fun MinutesMarkdown(text: String) {
+    val t = MaterialTheme.typography
+    val body = t.bodyMedium
+    Markdown(
+        content = text,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp),
+        typography = markdownTypography(
+            h1 = t.titleLarge, h2 = t.titleMedium, h3 = t.titleSmall,
+            h4 = t.titleSmall, h5 = t.bodyLarge, h6 = t.bodyLarge,
+            text = body, paragraph = body, ordered = body, bullet = body, list = body, table = t.bodySmall,
+        ),
+        dimens = markdownDimens(tableCellWidth = 96.dp, tableCellPadding = 8.dp),
+        components = markdownComponents(
+            table = { m ->
+                MarkdownTable(
+                    content = m.content, node = m.node, style = m.typography.table,
+                    headerBlock = { c, n, w, s -> MarkdownTableHeader(c, n, w, s, maxLines = Int.MAX_VALUE, overflow = TextOverflow.Clip) },
+                    rowBlock = { c, n, w, s -> MarkdownTableRow(c, n, w, s, maxLines = Int.MAX_VALUE, overflow = TextOverflow.Clip) },
+                )
+            },
+        ),
+    )
+}
+
 @Composable
 private fun ResultCard(s: UiState, l: LiveState, vm: MainViewModel, onExport: () -> Unit) {
     val writing = l.running && l.sessionId == s.openSessionId
     val minutes = if (writing && l.minutes.isNotEmpty()) l.minutes else s.openMinutes
     var tab by remember { mutableIntStateOf(0) }
+    var editMode by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
     Section("결과 · ${s.openSessionId}") {
         TabRow(selectedTabIndex = tab) {
@@ -307,11 +346,20 @@ private fun ResultCard(s: UiState, l: LiveState, vm: MainViewModel, onExport: ()
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("녹취록") })
         }
         if (tab == 0) {
-            OutlinedTextField(
-                value = minutes, onValueChange = vm::setMinutes, readOnly = writing,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp),
-                textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = !editMode, onClick = { editMode = false }, label = { Text("미리보기") })
+                FilterChip(selected = editMode, onClick = { editMode = true }, label = { Text("편집") }, enabled = !writing)
+            }
+            if (editMode && !writing) {
+                OutlinedTextField(
+                    value = minutes, onValueChange = vm::setMinutes,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp),
+                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                )
+            } else {
+                // 마크다운 렌더링(표·목록·제목). 작성 중에도 실시간으로 갱신된다.
+                SelectionContainer { MinutesMarkdown(minutes.ifBlank { "(아직 없음)" }) }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onExport, enabled = !writing && minutes.isNotBlank()) { Text(".md 파일로 저장") }
                 OutlinedButton(

@@ -55,6 +55,8 @@ dependencies {
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
+    // 회의록 미리보기의 마크다운 렌더링(표 지원)
+    implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.33.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303") // MeetingSession 테스트(android.jar의 org.json은 스텁)

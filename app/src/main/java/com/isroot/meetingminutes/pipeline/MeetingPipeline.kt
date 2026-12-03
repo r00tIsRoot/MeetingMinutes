@@ -152,8 +152,11 @@ object MeetingPipeline {
                 _live.update { it.copy(queued = it.queued + 1, speakers = seg.speakerCount) }
                 signal.trySend(Unit)
             }
+            // 작게 녹음된 소리를 VAD·전사 전에 키운다(원본 full.wav에는 쓰지 않음). AutoGain 참고.
+            val gain = com.isroot.meetingminutes.audio.AutoGain()
             fun feed(block: FloatArray, n: Int) {
-                seg.accept(block, n) { grouper.add(it) }
+                val loud = gain.process(block, n)
+                seg.accept(loud, n) { grouper.add(it) }
                 grouper.flushIfIdle(seg.totalSamples)
             }
 
