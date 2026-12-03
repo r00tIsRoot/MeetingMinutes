@@ -34,7 +34,18 @@ sealed interface ModelPhase {
     data class Failed(val message: String) : ModelPhase
 }
 
-data class SessionSummary(val id: String, val title: String, val state: SessionState, val pending: Int, val error: String?)
+data class SessionSummary(
+    val id: String,
+    val title: String,
+    val state: SessionState,
+    val pending: Int,
+    val error: String?,
+    /** 화면 표시용: 시작 시각(ms), 길이(ms), 녹음/가져온 파일 여부, 원본 이름 */
+    val createdAt: Long = 0,
+    val durationMs: Long = 0,
+    val source: SessionSource = SessionSource.MIC,
+    val audioName: String = "",
+)
 
 data class UiState(
     val modelChoice: ModelChoice = ModelChoice.E2B,
@@ -231,7 +242,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             val list = MeetingSession.list(root).mapNotNull { s ->
                 val m = runCatching { s.readMeta() }.getOrNull() ?: return@mapNotNull null
-                SessionSummary(s.id, "${s.id.take(8)} ${s.id.drop(9).take(4).chunked(2).joinToString(":")} · ${m.audioName}", m.state, s.pendingUnits().size, m.error)
+                SessionSummary(
+                    s.id, "${s.id.take(8)} ${s.id.drop(9).take(4).chunked(2).joinToString(":")} · ${m.audioName}", m.state, s.pendingUnits().size, m.error,
+                    createdAt = m.createdAt, durationMs = m.durationMs, source = m.source, audioName = m.audioName,
+                )
             }
             _state.update { it.copy(sessions = list) }
             _state.value.openSessionId?.let { loadOpen(it) }
