@@ -61,7 +61,7 @@ data class LiveState(
  * ```
  * 입력(마이크 or 파일) ─▶ VAD 발화 분할 ─▶ (화자 임베딩·실시간 화자 번호) ─▶ 발화 묶음 ─▶ queue/u_N.wav
  *                                                                                 │
- *   전사 워커: 대기열을 순서대로 ─▶ Whisper turbo 전사(sherpa-onnx, LMBridge kmp-speech) ─▶ transcript.jsonl 기록 ─▶ 구간 파일 삭제
+ *   전사 워커: 대기열을 순서대로 ─▶ 전사(Whisper turbo, 4GB급은 SenseVoice · sherpa-onnx, LMBridge kmp-speech) ─▶ transcript.jsonl 기록 ─▶ 구간 파일 삭제
  *             └▶ (교정 켜짐) 다음 구간이 나오면 이전 구간을 앞뒤 문맥으로 교정, 6구간마다 용어집 갱신
  *                                                                                 │
  *   입력 종료 + 대기열 비움 ─▶ 화자 재군집(전체 기준) ─▶ 회의록 작성 ─▶ minutes.md
@@ -345,6 +345,7 @@ object MeetingPipeline {
             transcript, MinutesPostProcess.prefillTemplate(meta.template, known), info, meta.diarize, labels,
             onCondense = { d, t -> step("녹취 요약 중… ($d/$t)") },
             onToken = { s -> _live.update { it.copy(minutes = s) } },
+            onStep = { step(it) },
         )
         val minutes = MinutesPostProcess.process(raw, known, speakers)
         session.minutesFile.writeText(minutes)
