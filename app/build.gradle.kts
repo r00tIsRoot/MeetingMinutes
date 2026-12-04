@@ -42,8 +42,8 @@ kotlin {
 
 dependencies {
     // 온디바이스 LLM(회의록 작성) + 음성(VAD·Whisper 전사·화자 임베딩). 같은 PlatformContext·다운로드 관리자를 쓴다.
-    implementation("com.isroot.lmbridge-kmp:kmp-android:0.2.0")
-    implementation("com.isroot.lmbridge-kmp:kmp-speech-android:0.2.0")
+    implementation("com.isroot.lmbridge-kmp:kmp-android:0.2.1")
+    implementation("com.isroot.lmbridge-kmp:kmp-speech-android:0.2.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
     implementation("androidx.core:core-ktx:1.15.0")

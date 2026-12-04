@@ -84,6 +84,7 @@ import com.isroot.meetingminutes.SessionSummary
 import com.isroot.meetingminutes.UiState
 import com.isroot.meetingminutes.engine.ModelChoice
 import com.isroot.meetingminutes.engine.ModelManager
+import com.isroot.meetingminutes.engine.SpeechEngine
 import com.isroot.meetingminutes.minutes.MinutesPrompts
 import com.isroot.meetingminutes.pipeline.LiveState
 import com.isroot.meetingminutes.session.SessionSource
@@ -273,6 +274,7 @@ private fun SessionRow(item: SessionSummary, running: Boolean, onClick: () -> Un
     val status = when {
         running -> "처리 중"
         item.state == SessionState.DONE -> null
+        item.error != null -> "실패"
         item.state == SessionState.RECORDING -> "녹음이 중간에 끊김"
         item.state == SessionState.PROCESSING -> "받아쓰기 미완료"
         item.state == SessionState.WRITING -> "회의록 미완료"
@@ -339,6 +341,7 @@ private fun MeetingScreen(s: UiState, l: LiveState, vm: MainViewModel, onBack: (
                 val empty = when {
                     running -> "받아쓰기가 끝나면 양식대로 회의록을 씁니다."
                     summary?.state == SessionState.DONE -> "회의록이 비어 있습니다."
+                    summary?.error != null -> "처리하지 못했습니다: ${summary.error}\n\n오른쪽 위 ⋮ 메뉴의 \"이어서 처리\"로 다시 시도할 수 있습니다."
                     else -> "처리가 중간에 멈췄습니다. 오른쪽 위 ⋮ 메뉴의 \"이어서 처리\"로 계속할 수 있습니다."
                 }
                 ResultTabs(s, minutes, editable = !running, emptyMinutes = empty, vm = vm, modifier = Modifier.weight(1f))
@@ -538,7 +541,7 @@ private fun SettingsScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit, on
                 val speech = when (val d = s.speechDownload) {
                     is ModelPhase.Downloading -> "받는 중 ${d.percent}% · ${d.note}"
                     is ModelPhase.Failed -> d.message
-                    else -> if (s.speechMissingBytes == 0L) "준비됨 · Whisper turbo, 말소리 감지, 화자 구분" else "받아야 합니다 (${s.speechMissingBytes / 1_000_000}MB, 토큰 필요 없음)"
+                    else -> if (s.speechMissingBytes == 0L) "준비됨 · ${SpeechEngine.recognizerName(ctx)}, 말소리 감지, 화자 구분" else "받아야 합니다 (${s.speechMissingBytes / 1_000_000}MB, 토큰 필요 없음)"
                 }
                 Text(speech, style = MaterialTheme.typography.bodyMedium)
                 (s.speechDownload as? ModelPhase.Downloading)?.let { LinearProgressIndicator(progress = { it.percent / 100f }, modifier = Modifier.fillMaxWidth()) }
